@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import 'motorista/motorista_shell.dart';
 import 'screens/home_shell.dart';
 import 'services/auth_state.dart';
 
@@ -74,7 +75,10 @@ class App extends StatelessWidget {
           ),
         ),
       ),
-      home: const HomeShell(),
+      // Motorista autenticado -> área do motorista; os restantes -> app do passageiro.
+      home: Consumer<AuthState>(
+        builder: (_, auth, __) => auth.ehMotorista ? const MotoristaShell() : const HomeShell(),
+      ),
     );
   }
 }

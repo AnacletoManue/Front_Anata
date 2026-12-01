@@ -1,7 +1,8 @@
 import 'dart:convert';
+import 'dart:typed_data';
 
-import 'package:flutter/foundation.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:flutter/foundation.dart';
 
 import '../models/models.dart';
 import 'api_service.dart';
@@ -16,6 +17,7 @@ class AuthState extends ChangeNotifier {
   String? token;
 
   bool get autenticado => token != null && user != null;
+  bool get ehMotorista => autenticado && user!.tipo == 'motorista';
 
   Future<void> carregar() async {
     _api.onUnauthorized = () => limpar();
@@ -71,16 +73,39 @@ class AuthState extends ChangeNotifier {
     await _aceitar(s);
   }
 
+  Future<void> alterarFotoPerfil({
+    required Uint8List bytes,
+    required String nomeArquivo,
+    String? fotoPath,
+  }) async {
+    if (token == null) {
+      throw ApiException(401, 'Precisa de iniciar sessão para alterar a foto.');
+    }
+
+    // Adapte o nome do método abaixo conforme o que tiver na sua ApiService.
+    final novoUserJson = await _api.atualizarFotoPerfil(
+      bytes: bytes,
+      nomeArquivo: nomeArquivo,
+      fotoPath: fotoPath,
+    );
+
+    if (novoUserJson != null) {
+      await _guardar(token!, novoUserJson);
+    } else {
+      await atualizar();
+    }
+  }
+
   Future<void> _aceitar(Sessao s) async {
     final u = Utilizador.fromJson(s.userJson);
-    if (u.tipo != 'cliente') {
-      // Esta app é só para passageiros: fecha o token que acabou de ser criado.
+    if (u.tipo != 'cliente' && u.tipo != 'motorista') {
+      // Esta app é só para passageiros e motoristas: fecha o token que acabou de ser criado.
       _api.token = s.token;
       try {
         await _api.logout();
       } catch (_) {}
       _api.token = null;
-      throw ApiException(403, 'Esta app é só para passageiros.', codigo: 'sem_permissao');
+      throw ApiException(403, 'Esta app é só para passageiros e motoristas.', codigo: 'sem_permissao');
     }
     await _guardar(s.token, s.userJson);
   }

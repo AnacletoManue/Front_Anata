@@ -3,9 +3,12 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:provider/provider.dart';
 
+import '../comprovativo.dart';
 import '../models/models.dart';
 import '../services/api_service.dart';
+import '../services/auth_state.dart';
 import '../utils.dart';
 import '../widgets/anata_logo.dart';
 
@@ -22,6 +25,7 @@ class _EstadoPagamentoScreenState extends State<EstadoPagamentoScreen> {
   late Pagamento _p = widget.pagamento;
   Timer? _timer;
   bool _aConsultar = false;
+  bool _aDescarregar = false;
 
   @override
   void initState() {
@@ -54,6 +58,12 @@ class _EstadoPagamentoScreenState extends State<EstadoPagamentoScreen> {
     } finally {
       _aConsultar = false;
     }
+  }
+
+  Future<void> _descarregar() async {
+    setState(() => _aDescarregar = true);
+    await baixarComprovativo(context, _p);
+    if (mounted) setState(() => _aDescarregar = false);
   }
 
   // Só em desenvolvimento, com o gateway "simulador" activo na API.
@@ -148,6 +158,17 @@ class _EstadoPagamentoScreenState extends State<EstadoPagamentoScreen> {
               ],
             ),
           ),
+          // Comprovativo em PDF: só para passageiros com conta (a API exige o token).
+          if (temComprovativo(_p) && context.watch<AuthState>().autenticado) ...[
+            const SizedBox(height: 16),
+            OutlinedButton.icon(
+              onPressed: _aDescarregar ? null : _descarregar,
+              icon: _aDescarregar
+                  ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
+                  : const Icon(Icons.picture_as_pdf_outlined),
+              label: Text(_aDescarregar ? 'A preparar o PDF...' : 'Descarregar comprovativo'),
+            ),
+          ],
           if (kDebugMode && _p.pendente) ...[
             const SizedBox(height: 16),
             Card(

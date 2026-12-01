@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../services/auth_state.dart';
 import '../utils.dart';
 import '../widgets/anata_logo.dart';
+import '../motorista/registar_motorista_screen.dart';
 import 'esqueci_senha_screen.dart';
 import 'registar_screen.dart';
 
@@ -63,7 +64,7 @@ class _LoginScreenState extends State<LoginScreen> {
             ),
             const SizedBox(height: 4),
             Text(
-              'Aceda ao seu histórico, rotas e notificações.',
+              'Passageiros e motoristas entram aqui.',
               textAlign: TextAlign.center,
               style: TextStyle(color: cs.onSurfaceVariant),
             ),
@@ -118,6 +119,15 @@ class _LoginScreenState extends State<LoginScreen> {
                 if (ok == true && context.mounted) Navigator.pop(context, true);
               },
               child: const Text('Criar conta'),
+            ),
+            const SizedBox(height: 8),
+            TextButton.icon(
+              onPressed: () => Navigator.push(
+                context,
+                MaterialPageRoute(builder: (_) => const RegistarMotoristaScreen()),
+              ),
+              icon: const Icon(Icons.local_taxi),
+              label: const Text('Sou motorista: pedir registo'),
             ),
           ],
         ),

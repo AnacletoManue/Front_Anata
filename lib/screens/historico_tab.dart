@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../comprovativo.dart';
 import '../models/models.dart';
 import '../services/api_service.dart';
 import '../services/auth_state.dart';
@@ -25,6 +26,7 @@ class _HistoricoTabState extends State<HistoricoTab> {
   bool _aCarregar = false;
   String? _erro;
   String? _estado;
+  final Set<String> _aDescarregar = {};   // ids de pagamentos cujo PDF está a ser preparado
 
   static const _estados = ['pendente', 'confirmado', 'falhado', 'expirado', 'reembolsado'];
 
@@ -71,6 +73,12 @@ class _HistoricoTabState extends State<HistoricoTab> {
     } finally {
       if (mounted) setState(() => _aCarregar = false);
     }
+  }
+
+  Future<void> _descarregar(Pagamento p) async {
+    setState(() => _aDescarregar.add(p.id));
+    await baixarComprovativo(context, p);
+    if (mounted) setState(() => _aDescarregar.remove(p.id));
   }
 
   @override
@@ -156,9 +164,29 @@ class _HistoricoTabState extends State<HistoricoTab> {
                             style: const TextStyle(fontWeight: FontWeight.w600),
                           ),
                           subtitle: Text('${metodoNome(p.metodo)} • ${estadoNome(p.estado)}'),
-                          trailing: Text(
-                            dinheiro(p.valor, p.moeda),
-                            style: const TextStyle(fontWeight: FontWeight.bold),
+                          trailing: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text(
+                                dinheiro(p.valor, p.moeda),
+                                style: const TextStyle(fontWeight: FontWeight.bold),
+                              ),
+                              if (temComprovativo(p))
+                                _aDescarregar.contains(p.id)
+                                    ? const Padding(
+                                        padding: EdgeInsets.all(12),
+                                        child: SizedBox(
+                                          width: 20,
+                                          height: 20,
+                                          child: CircularProgressIndicator(strokeWidth: 2),
+                                        ),
+                                      )
+                                    : IconButton(
+                                        tooltip: 'Descarregar comprovativo',
+                                        icon: const Icon(Icons.picture_as_pdf_outlined),
+                                        onPressed: () => _descarregar(p),
+                                      ),
+                            ],
                           ),
                           onTap: () => Navigator.push(
                             context,

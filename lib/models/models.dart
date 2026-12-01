@@ -17,6 +17,11 @@ class Utilizador {
   final String estado;
   final String? telefonePagamento;
   final String? foto;
+  final String? estadoAprovacao;
+  final String? numeroAssociado;
+  final String? cartaNumero;
+  final String? cartaCategoria;
+  final String? cartaValidade;
 
   Utilizador({
     required this.id,
@@ -27,6 +32,11 @@ class Utilizador {
     required this.estado,
     this.telefonePagamento,
     this.foto,
+    this.estadoAprovacao,
+    this.numeroAssociado,
+    this.cartaNumero,
+    this.cartaCategoria,
+    this.cartaValidade,
   });
 
   factory Utilizador.fromJson(Map<String, dynamic> j) {
@@ -40,6 +50,11 @@ class Utilizador {
       estado: _s(j['estado']),
       telefonePagamento: _sn(p['telefone_pagamento']),
       foto: _sn(p['foto']),
+      estadoAprovacao: _sn(p['estado_aprovacao']),
+      numeroAssociado: _sn(p['numero_associado']),
+      cartaNumero: _sn(p['carta_numero']),
+      cartaCategoria: _sn(p['carta_categoria']),
+      cartaValidade: _sn(p['carta_validade']),
     );
   }
 }
@@ -76,6 +91,7 @@ class Rota {
   final Paragem? destino;
   final String? valor;
   final String? moeda;
+  final int? tarifaId;
   final List<Paragem> paragens;
 
   Rota({
@@ -86,6 +102,7 @@ class Rota {
     this.destino,
     this.valor,
     this.moeda,
+    this.tarifaId,
     this.paragens = const [],
   });
 
@@ -99,6 +116,7 @@ class Rota {
       destino: j['destino'] is Map ? Paragem.fromJson(_m(j['destino'])) : null,
       valor: _sn(t['valor']),
       moeda: _sn(t['moeda']),
+      tarifaId: (t['id'] as num?)?.toInt(),
       paragens: _l(j['paragens']).map(Paragem.fromJson).toList(),
     );
   }
@@ -132,6 +150,9 @@ class Pagamento {
   final DateTime? expiraEm;
   final int? viagemId;
   final String? rota;
+  final String? gateway;
+  final String? telefonePagador;
+  final DateTime? criadoEm;
 
   Pagamento({
     required this.id,
@@ -145,6 +166,9 @@ class Pagamento {
     this.expiraEm,
     this.viagemId,
     this.rota,
+    this.gateway,
+    this.telefonePagador,
+    this.criadoEm,
   });
 
   bool get pendente => estado == 'pendente';
@@ -161,6 +185,9 @@ class Pagamento {
         expiraEm: _dt(j['expira_em']),
         viagemId: (j['viagem_id'] as num?)?.toInt(),
         rota: _sn(j['rota']),
+        gateway: _sn(j['gateway']),
+        telefonePagador: _sn(j['telefone_pagador']),
+        criadoEm: _dt(j['criado_em']),
       );
 }
 
@@ -225,7 +252,7 @@ class ViagemQr {
 class QrResultado {
   final bool valido;
   final bool autorizado;
-  final String? codigo; // qr_invalido | sem_viagem_aberta | taxi_indisponivel | pagamentos_indisponiveis
+  final String? codigo; // qr_invalido | sem_viagem_aberta | taxi_indisponivel | pagamentos_indisponiveis | lotacao_esgotada
   final String? message;
   final String? matricula;
   final String? marca;
@@ -317,4 +344,304 @@ class ListaNotificacoes {
   final int naoLidas;
   final PageResult<Notificacao> pagina;
   ListaNotificacoes(this.naoLidas, this.pagina);
+}
+
+
+/* ====================================================================== */
+/* MOTORISTA                                                              */
+/* ====================================================================== */
+
+class TotaisViagem {
+  final int passageirosApp;
+  final String totalApp;
+  final int passageirosDinheiro;
+  final String totalDinheiro;
+  final int passageirosTotal;
+  final String totalGeral;
+  final int pagamentosPendentes;
+  final int lotacao; // lugares do veículo (0 = desconhecido)
+  final int lugaresLivres; // lotação - (app confirmados + em curso + dinheiro)
+  final String moeda;
+
+  TotaisViagem({
+    this.passageirosApp = 0,
+    this.totalApp = '0.00',
+    this.passageirosDinheiro = 0,
+    this.totalDinheiro = '0.00',
+    this.passageirosTotal = 0,
+    this.totalGeral = '0.00',
+    this.pagamentosPendentes = 0,
+    this.lotacao = 0,
+    this.lugaresLivres = 0,
+    this.moeda = 'AOA',
+  });
+
+  factory TotaisViagem.fromJson(Map<String, dynamic> j) => TotaisViagem(
+        passageirosApp: (j['passageiros_app'] as num?)?.toInt() ?? 0,
+        totalApp: _sn(j['total_app']) ?? '0.00',
+        passageirosDinheiro: (j['passageiros_dinheiro'] as num?)?.toInt() ?? 0,
+        totalDinheiro: _sn(j['total_dinheiro']) ?? '0.00',
+        passageirosTotal: (j['passageiros_total'] as num?)?.toInt() ?? 0,
+        totalGeral: _sn(j['total_geral']) ?? '0.00',
+        pagamentosPendentes: (j['pagamentos_pendentes'] as num?)?.toInt() ?? 0,
+        lotacao: (j['lotacao'] as num?)?.toInt() ?? 0,
+        lugaresLivres: (j['lugares_livres'] as num?)?.toInt() ?? 0,
+        moeda: _sn(j['moeda']) ?? 'AOA',
+      );
+}
+
+class ViagemMotorista {
+  final int id;
+  final String estado; // aberta | concluida | cancelada
+  final DateTime? iniciadaEm;
+  final DateTime? terminadaEm;
+  final int rotaId;
+  final String rotaNome;
+  final String? origem;
+  final String? destino;
+  final String? matricula;
+  final int? tarifaId;
+  final String? tarifaValor;
+  final String? moeda;
+  final TotaisViagem totais;
+
+  ViagemMotorista({
+    required this.id,
+    required this.estado,
+    this.iniciadaEm,
+    this.terminadaEm,
+    required this.rotaId,
+    required this.rotaNome,
+    this.origem,
+    this.destino,
+    this.matricula,
+    this.tarifaId,
+    this.tarifaValor,
+    this.moeda,
+    required this.totais,
+  });
+
+  bool get aberta => estado == 'aberta';
+
+  factory ViagemMotorista.fromJson(Map<String, dynamic> j) {
+    final r = _m(j['rota']);
+    final v = _m(j['veiculo']);
+    final t = _m(j['tarifa']);
+    return ViagemMotorista(
+      id: (j['id'] as num).toInt(),
+      estado: _s(j['estado']),
+      iniciadaEm: _dt(j['iniciada_em']),
+      terminadaEm: _dt(j['terminada_em']),
+      rotaId: (r['id'] as num?)?.toInt() ?? 0,
+      rotaNome: _sn(r['nome']) ?? 'Rota ${_s(r['id'])}',
+      origem: _sn(r['origem']),
+      destino: _sn(r['destino']),
+      matricula: _sn(v['matricula']),
+      tarifaId: (t['id'] as num?)?.toInt(),
+      tarifaValor: _sn(t['valor']),
+      moeda: _sn(t['moeda']),
+      totais: TotaisViagem.fromJson(_m(j['totais'])),
+    );
+  }
+}
+
+class ResumoViagens {
+  final int viagens;
+  final int passageirosTotal;
+  final String totalApp;
+  final String totalDinheiro;
+  final String totalGeral;
+  final String moeda;
+
+  ResumoViagens({
+    this.viagens = 0,
+    this.passageirosTotal = 0,
+    this.totalApp = '0.00',
+    this.totalDinheiro = '0.00',
+    this.totalGeral = '0.00',
+    this.moeda = 'AOA',
+  });
+
+  factory ResumoViagens.fromJson(Map<String, dynamic> j) => ResumoViagens(
+        viagens: (j['viagens'] as num?)?.toInt() ?? 0,
+        passageirosTotal: (j['passageiros_total'] as num?)?.toInt() ?? 0,
+        totalApp: _sn(j['total_app']) ?? '0.00',
+        totalDinheiro: _sn(j['total_dinheiro']) ?? '0.00',
+        totalGeral: _sn(j['total_geral']) ?? '0.00',
+        moeda: _sn(j['moeda']) ?? 'AOA',
+      );
+}
+
+class ListaViagens {
+  final ResumoViagens resumo;
+  final PageResult<ViagemMotorista> pagina;
+  ListaViagens(this.resumo, this.pagina);
+}
+
+class DetalheViagem {
+  final ViagemMotorista viagem;
+  final List<Pagamento> pagamentos;
+  DetalheViagem(this.viagem, this.pagamentos);
+}
+
+/// Resposta de encerrar / cancelar / definir dinheiro.
+class AccaoViagem {
+  final String message;
+  final ViagemMotorista viagem;
+  AccaoViagem(this.message, this.viagem);
+}
+
+class MotivoQr {
+  final String codigo;
+  final String message;
+  MotivoQr(this.codigo, this.message);
+}
+
+class ResultadoIniciar {
+  final ViagemMotorista viagem;
+  final bool pagamentosActivos;
+  final List<MotivoQr> motivos;
+  ResultadoIniciar(this.viagem, this.pagamentosActivos, this.motivos);
+
+  factory ResultadoIniciar.fromJson(Map<String, dynamic> j) {
+    final q = _m(j['pagamentos_por_qr']);
+    return ResultadoIniciar(
+      ViagemMotorista.fromJson(_m(j['viagem'])),
+      q['activos'] == true,
+      _l(q['motivos']).map((e) => MotivoQr(_s(e['codigo']), _s(e['message']))).toList(),
+    );
+  }
+}
+
+class VeiculoMotorista {
+  final int id;
+  final String matricula;
+  final String? marca;
+  final String? modelo;
+  final String? cor;
+  final int? lotacaoMaxima;
+  final String estado;
+  final String? licencaValidade;
+  final String? desde;
+  final String? qrCodigo; // ex.: ANATA:HcM6f5K44SIjiHJTIgcYwSvyTmTjlzKT5Gg4LGuv8HymGRYw
+
+  VeiculoMotorista({
+    required this.id,
+    required this.matricula,
+    this.marca,
+    this.modelo,
+    this.cor,
+    this.lotacaoMaxima,
+    required this.estado,
+    this.licencaValidade,
+    this.desde,
+    this.qrCodigo,
+  });
+
+  String get descricao {
+    final partes = [marca, modelo, cor].where((e) => e != null && e.isNotEmpty).join(' ');
+    return partes.isEmpty ? matricula : '$matricula - $partes';
+  }
+
+  factory VeiculoMotorista.fromJson(Map<String, dynamic> j) => VeiculoMotorista(
+        id: (j['id'] as num).toInt(),
+        matricula: _s(j['matricula']),
+        marca: _sn(j['marca']),
+        modelo: _sn(j['modelo']),
+        cor: _sn(j['cor']),
+        lotacaoMaxima: (j['lotacao_maxima'] as num?)?.toInt(),
+        estado: _s(j['estado']),
+        licencaValidade: _sn(j['licenca_validade']),
+        desde: _sn(j['desde']),
+        qrCodigo: _sn(j['qr_codigo']),
+      );
+}
+
+/// Pedido de registo de veículo feito pelo motorista (fica pendente até o admin decidir).
+class PedidoVeiculo {
+  final int id;
+  final String estado; // pendente | aprovado | rejeitado | cancelado
+  final String matricula;
+  final String? marca;
+  final String? modelo;
+  final String? cor;
+  final int? ano;
+  final int lotacaoMaxima;
+  final String? numeroLicenca;
+  final String? licencaValidade;
+  final String? motivoDecisao;
+  final DateTime? criadoEm;
+  final DateTime? decididoEm;
+
+  PedidoVeiculo({
+    required this.id,
+    required this.estado,
+    required this.matricula,
+    this.marca,
+    this.modelo,
+    this.cor,
+    this.ano,
+    required this.lotacaoMaxima,
+    this.numeroLicenca,
+    this.licencaValidade,
+    this.motivoDecisao,
+    this.criadoEm,
+    this.decididoEm,
+  });
+
+  bool get pendente => estado == 'pendente';
+
+  String get descricao {
+    final partes = [marca, modelo, cor].where((e) => e != null && e.isNotEmpty).join(' ');
+    return partes.isEmpty ? matricula : '$matricula - $partes';
+  }
+
+  factory PedidoVeiculo.fromJson(Map<String, dynamic> j) => PedidoVeiculo(
+        id: (j['id'] as num).toInt(),
+        estado: _s(j['estado']),
+        matricula: _s(j['matricula']),
+        marca: _sn(j['marca']),
+        modelo: _sn(j['modelo']),
+        cor: _sn(j['cor']),
+        ano: (j['ano'] as num?)?.toInt(),
+        lotacaoMaxima: (j['lotacao_maxima'] as num?)?.toInt() ?? 0,
+        numeroLicenca: _sn(j['numero_licenca']),
+        licencaValidade: _sn(j['licenca_validade']),
+        motivoDecisao: _sn(j['motivo_decisao']),
+        criadoEm: _dt(j['criado_em']),
+        decididoEm: _dt(j['decidido_em']),
+      );
+}
+
+class ContaRecebimento {
+  final int id;
+  final String gateway;
+  final String? merchantRef;
+  final String? telefone;
+  final String? iban;
+  final bool temCredenciais;
+  final bool verificada;
+  final bool principal;
+
+  ContaRecebimento({
+    required this.id,
+    required this.gateway,
+    this.merchantRef,
+    this.telefone,
+    this.iban,
+    this.temCredenciais = false,
+    this.verificada = false,
+    this.principal = false,
+  });
+
+  factory ContaRecebimento.fromJson(Map<String, dynamic> j) => ContaRecebimento(
+        id: (j['id'] as num).toInt(),
+        gateway: _s(j['gateway']),
+        merchantRef: _sn(j['merchant_ref']),
+        telefone: _sn(j['telefone_recebimento']),
+        iban: _sn(j['iban']),
+        temCredenciais: j['tem_credenciais'] == true,
+        verificada: j['verificada'] == true,
+        principal: j['principal'] == true,
+      );
 }
